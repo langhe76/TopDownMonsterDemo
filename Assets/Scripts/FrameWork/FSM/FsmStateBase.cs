@@ -7,7 +7,7 @@ using UnityEngine;
 /// Tstate 枚举基础类
 /// </summary>
 /// <typeparam name="Tstate"></typeparam>
-public abstract class FsmStateBase<Tstate> : MonoBehaviour where Tstate : Enum
+public abstract class FsmStateBase<Tstate> where Tstate : Enum
 {
     // 状态所属的状态类型
     public Tstate StateType{get;protected set;}
