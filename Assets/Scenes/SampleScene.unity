@@ -122,7 +122,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &92239443
+--- !u!1 &221968225
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -130,34 +130,38 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 92239445}
-  - component: {fileID: 92239444}
+  - component: {fileID: 221968227}
+  - component: {fileID: 221968226}
   m_Layer: 0
-  m_Name: GameObject
+  m_Name: PoolBenchmark
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &92239444
+--- !u!114 &221968226
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 92239443}
+  m_GameObject: {fileID: 221968225}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: dc699140f4a4843489c430dae181b23d, type: 3}
+  m_Script: {fileID: 11500000, guid: 716cea1259ffe02418ba3c7d8f9c315a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
---- !u!4 &92239445
+  bulletPrefab: {fileID: 8261277732838687738, guid: d1488a21796f9434b92423b8b69c5571, type: 3}
+  totalCount: 300
+  batchPerFrame: 10
+  holdTime: 1
+--- !u!4 &221968227
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 92239443}
+  m_GameObject: {fileID: 221968225}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: -4.19, y: 0.46, z: -0.028529633}
@@ -543,6 +547,50 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1549833742
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1549833744}
+  - component: {fileID: 1549833743}
+  m_Layer: 0
+  m_Name: PoolManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1549833743
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1549833742}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dc699140f4a4843489c430dae181b23d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!4 &1549833744
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1549833742}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -4.19, y: 0.46, z: -0.028529633}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1986126552
 GameObject:
   m_ObjectHideFlags: 0
@@ -581,8 +629,8 @@ MonoBehaviour:
   attackCooldown: 1
   patrolPoints:
   - {fileID: 1465044387}
-  - {fileID: 621906063}
   - {fileID: 2139239227}
+  - {fileID: 621906063}
   patrolWaitTime: 1
 --- !u!50 &1986126554
 Rigidbody2D:
@@ -717,7 +765,8 @@ SceneRoots:
   - {fileID: 705507995}
   - {fileID: 403965137}
   - {fileID: 1986126556}
-  - {fileID: 1465044387}
   - {fileID: 621906063}
   - {fileID: 2139239227}
-  - {fileID: 92239445}
+  - {fileID: 1465044387}
+  - {fileID: 1549833744}
+  - {fileID: 221968227}
