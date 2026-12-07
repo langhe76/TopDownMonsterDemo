@@ -94,6 +94,24 @@ public class FsmStateMachine<TState> where TState : System.Enum
         CurrentState = newState;
         CurrentState.Enter();
     }
+    
+    /// <summary>
+    /// 不能融合到ChangeState的if防御逻辑中，会破坏ChangeState的预期：同状态安全，不执行。
+    /// 强制重进：跳过「同状态 return」的拦截，先 Exit 再 Enter。这是给OnSpawn函数使用的
+    /// 场景：对象池回收后对象还停在原状态（没有通过enter初始化，因为可能Recycle时和Spawn时状态相同，直接return，没有执行Exit和Enter），再 Spawn 时必须让 Enter 重新跑一遍。
+    /// </summary>
+    public void ForceReenter(TState stateType)
+    {
+        if (!_stateDic.TryGetValue(stateType, out var state))
+        {
+            Debug.LogError($"未找到状态{stateType}。请注册");
+            return;
+        }
+
+        CurrentState?.Exit();
+        CurrentState = state;
+        CurrentState.Enter();
+    }
 
     /// <summary>
     /// 帧更新驱动：由外部MonoBehaviour的Update调用

@@ -1,5 +1,4 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 /// <summary>
@@ -38,6 +37,23 @@ public class FsmStateMachine<TState> where TState : Enum
             Debug.LogError($"未找到状态{newStateType}。请注册");
             return;
         }
+        CurrentState = newState;
+        CurrentState.Enter();
+    }
+
+    /// <summary>
+    /// 强制重进：跳过「同状态 return」的拦截，先 Exit 再 Enter。
+    /// 场景：对象池回收后对象还停在原状态，再 Spawn 时必须让 Enter 重新跑一遍。
+    /// </summary>
+    public void ForceReenter(TState stateType)
+    {
+        if(!_stateDic.TryGetValue(stateType,out var newState))
+        {
+            Debug.LogError($"未找到状态{stateType}。请注册");
+            return;
+        }
+
+        CurrentState?.Exit();
         CurrentState = newState;
         CurrentState.Enter();
     }

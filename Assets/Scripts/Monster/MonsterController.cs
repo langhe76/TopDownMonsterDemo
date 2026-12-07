@@ -1,8 +1,8 @@
 using UnityEngine;
-using UnityEngine.UIElements;
+
 
 [RequireComponent(typeof(Rigidbody2D))]
-public class MonsterController : MonoBehaviour
+public class MonsterController : MonoBehaviour, IPoolable
 {
     [Header("基础属性")]
     public float moveSpeed = 3f;
@@ -25,6 +25,10 @@ public class MonsterController : MonoBehaviour
     public float StateTimer {get; set;}
     public float AttackCooldownTimer {get; set;}
 
+    // 所有怪物共用一份玩家引用，避免 N 只怪每帧各查一次 FindWithTag
+    private static Transform _playerCache;
+
+
     void Awake()
     {
         Rb = GetComponent<Rigidbody2D>();
@@ -43,6 +47,7 @@ public class MonsterController : MonoBehaviour
         Fsm.RegisterState(new MonsterAttackState(this));
     }
 
+    // 只给「手动摆在场景里、不走对象池」的怪用；池对象靠 OnSpawn 进状态
     void Start()
     {
         Fsm.ChangeState(MonsterState.Patrol);
@@ -61,20 +66,45 @@ public class MonsterController : MonoBehaviour
         Fsm.Update();
     }
 
+    // ---------------- IPoolable ----------------
+
+    public void OnSpawn()
+    {
+        // 1. 清零：复用对象身上留着的全是上一轮的状态
+        Target = null;
+        CurrentPatrolIndex = 0;
+        StateTimer = 0f;
+        AttackCooldownTimer = 0f;
+        Rb.velocity = Vector2.zero;
+
+        // 2. 强制重进 Patrol：回收时怪多半停在 Patrol，普通 ChangeState 会被同状态拦截、Enter 不执行
+        Fsm.ForceReenter(MonsterState.Patrol);
+    }
+
+    public void OnRecycle()
+    {
+        StopMove();
+        Target = null;
+        StateTimer = 0f;
+        AttackCooldownTimer = 0f;
+    }
+
+    // ---------------- 内部逻辑 ----------------
+
     void DetectTarget()
     {
         if(Target == null)
         {
-            GameObject player = GameObject.FindWithTag("Player");
-            if(player != null)
+            if(_playerCache == null)
             {
-                Target = player.transform;
+                GameObject player = GameObject.FindWithTag("Player");
+                if(player == null)
+                {
+                    return;
+                }
+                _playerCache = player.transform;
             }
-        }
-
-        if(Target == null)
-        {
-            return;
+            Target = _playerCache;
         }
 
         float distance = Vector2.Distance(transform.position,Target.position);
