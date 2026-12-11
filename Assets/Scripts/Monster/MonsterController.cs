@@ -129,6 +129,13 @@ public class MonsterController : MonoBehaviour, IPoolable
         Rb.velocity = Vector2.zero;
     }
 
+    // prefab 里存不了场景对象引用，巡逻点由 Spawner 生成后注入
+    public void SetPatrolPoints(Transform[] points)
+    {
+        patrolPoints = points;
+        CurrentPatrolIndex = 0;
+    }
+
     public Transform GetCurrentPatrolPoint()
     {
         // 防御性措施，判空
