@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using System;
 
 /// <summary>
 /// 对象池验证与压测脚本，挂在场景空物体上
@@ -20,6 +21,30 @@ public class PoolBenchmark : MonoBehaviour
 
     private bool _running;
     private readonly List<GameObject> _cache = new();
+
+    // ---------- 量化测量 ----------
+    private long _allocStart;
+    private double _timeStart;
+    private float _maxFrameDelta;
+
+    private void BeginMeasure()
+    {
+        _allocStart = GC.GetAllocatedBytesForCurrentThread();
+        _timeStart = Time.realtimeSinceStartupAsDouble;
+        _maxFrameDelta = 0f;
+    }
+
+    private void SampleFrame()
+    {
+        if (Time.unscaledDeltaTime > _maxFrameDelta) _maxFrameDelta = Time.unscaledDeltaTime;
+    }
+
+    private void EndMeasure(string tag)
+    {
+        long alloc = GC.GetAllocatedBytesForCurrentThread() - _allocStart;
+        double totalMs = (Time.realtimeSinceStartupAsDouble - _timeStart) * 1000.0;
+        Debug.Log($"[Measure {tag}] 累计托管分配={alloc / 1024f:F1}KB 总耗时={totalMs:F1}ms 峰值帧={_maxFrameDelta * 1000f:F2}ms");
+    }
 
     private void Update()
     {
@@ -51,6 +76,7 @@ public class PoolBenchmark : MonoBehaviour
         }
 
         _running = true;
+        BeginMeasure();
         Debug.Log($"[Benchmark] 裸实例化开始：{totalCount} 个");
 
         _cache.Clear();
@@ -60,6 +86,7 @@ public class PoolBenchmark : MonoBehaviour
             if ((i + 1) % batchPerFrame == 0)
             {
                 yield return null;
+                SampleFrame();
             }
         }
 
@@ -71,11 +98,13 @@ public class PoolBenchmark : MonoBehaviour
             if ((i + 1) % batchPerFrame == 0)
             {
                 yield return null;
+                SampleFrame();
             }
         }
 
         _cache.Clear();
         Debug.Log("[Benchmark] 裸实例化结束");
+        EndMeasure("裸实例化");
         _running = false;
     }
 
@@ -93,6 +122,7 @@ public class PoolBenchmark : MonoBehaviour
         }
 
         _running = true;
+        BeginMeasure();
         Debug.Log($"[Benchmark] 对象池开始：{totalCount} 个");
 
         _cache.Clear();
@@ -102,6 +132,7 @@ public class PoolBenchmark : MonoBehaviour
             if ((i + 1) % batchPerFrame == 0)
             {
                 yield return null;
+                SampleFrame();
             }
         }
 
@@ -113,12 +144,14 @@ public class PoolBenchmark : MonoBehaviour
             if ((i + 1) % batchPerFrame == 0)
             {
                 yield return null;
+                SampleFrame();
             }
         }
 
         _cache.Clear();
         PrintStats("回收后");
         Debug.Log("[Benchmark] 对象池结束");
+        EndMeasure("对象池");
         _running = false;
     }
 
@@ -187,6 +220,6 @@ public class PoolBenchmark : MonoBehaviour
 
     private Vector3 RandomPos()
     {
-        return new Vector3(Random.Range(-6f, 6f), Random.Range(-4f, 4f), 0f);
+        return new Vector3(UnityEngine.Random.Range(-6f, 6f), UnityEngine.Random.Range(-4f, 4f), 0f);
     }
 }
