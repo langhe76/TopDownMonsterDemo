@@ -37,11 +37,13 @@ public static class EventBus
 
         //防御找到type对应的existing，但existing故意存为null
         //订阅量不为空
-        if(existing != null && Array.IndexOf(existing.GetInvocationList(), Handlers) >= 0)
+        if(existing != null && Array.IndexOf(existing.GetInvocationList(), handler) >= 0)
         {
             Debug.LogWarning($"[EventBus] 重复订阅：{type.Name}，已忽略");
             return;
         }
+
+        Handlers[type] = Delegate.Combine(existing, handler);
         
     }
     // 注销：必须传订阅时那个委托实例，new Action(...) 删不掉

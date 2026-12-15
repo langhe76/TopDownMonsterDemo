@@ -12,3 +12,9 @@ public struct AttackInputEvent
 {
     public bool Pressed;
 }
+
+//受击：发布方不限（关务攻击/H键调试），扣多少由发布方给
+public struct PlayerHitEvent
+{
+    public int Damage;
+}

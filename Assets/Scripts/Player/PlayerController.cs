@@ -40,6 +40,21 @@ public class PlayerController : MonoBehaviour
         Fsm.RegisterState(new PlayerHitState(this));
     }
 
+    //启用执行一次
+    // 订阅写在 OnEnable：物体禁用/启用一轮，订阅关系跟着走，不会留悬空回调
+    void OnEnable()
+    {
+        EventBus.Subscribe<MoveInputEvent>(OnMoveInput);
+        EventBus.Subscribe<AttackInputEvent>(OnAttackInput);
+        EventBus.Subscribe<PlayerHitEvent>(OnPlayerHit);
+    }
+
+    void OnDisable()
+    {        EventBus.Unsubscribe<MoveInputEvent>(OnMoveInput);
+        EventBus.Unsubscribe<AttackInputEvent>(OnAttackInput);
+        EventBus.Unsubscribe<PlayerHitEvent>(OnPlayerHit);
+    }
+
     void Start()
     {
         Fsm.ChangeState(PlayerState.Idle);
@@ -47,7 +62,8 @@ public class PlayerController : MonoBehaviour
 
     void Update()
     {
-        GatherInput();
+        //这里不再采集输入，只跑“计时+状态机”
+        // GatherInput();
 
         if(AttackCoolDownTimer > 0)
             AttackCoolDownTimer -= Time.deltaTime;
@@ -55,25 +71,55 @@ public class PlayerController : MonoBehaviour
         
     }
 
-    void GatherInput()
-    {
-        float horizontal = Input.GetAxisRaw("Horizontal");
-        float vertical = Input.GetAxisRaw("Vertical");
-        MoveInput = new Vector2(horizontal,vertical).normalized;
+    // void GatherInput()
+    // {
+    //     float horizontal = Input.GetAxisRaw("Horizontal");
+    //     float vertical = Input.GetAxisRaw("Vertical");
+    //     MoveInput = new Vector2(horizontal,vertical).normalized;
     
-        if(Input.GetMouseButton(0) && AttackCoolDownTimer <= 0 && 
-        Fsm.CurrentStateType != PlayerState.Hit)
-        {
-            Fsm.ChangeState(PlayerState.Attack);
-        }
+    //     if(Input.GetMouseButton(0) && AttackCoolDownTimer <= 0 && 
+    //     Fsm.CurrentStateType != PlayerState.Hit)
+    //     {
+    //         Fsm.ChangeState(PlayerState.Attack);
+    //     }
 
-        // 测试用，模拟受击
-        if (Input.GetKeyDown(KeyCode.H))
-        {
-            TakeDamage();
-        }
+    //     // 测试用，模拟受击
+    //     if (Input.GetKeyDown(KeyCode.H))
+    //     {
+    //         TakeDamage();
+    //     }
+    // }
 
+    //-----------------------事件回调 ------------------------
+    void OnMoveInput(MoveInputEvent e)
+    {
+        MoveInput = e.Direction;
     }
+
+    void OnAttackInput(AttackInputEvent e)
+    {
+        if(!e.Pressed)
+        {
+            return;
+        }
+        if(AttackCoolDownTimer > 0)
+        {
+            return;
+        }
+        if(Fsm.CurrentStateType == PlayerState.Hit)
+        {
+            return;
+        }
+
+        Fsm.ChangeState(PlayerState.Attack);
+    }
+
+    void OnPlayerHit(PlayerHitEvent e)
+    {
+        TakeDamage();
+    }
+
+   // ---------------新增事件回调替换GatherInput（）-------------
 
     public void TakeDamage()
     {
