@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using System;
+using Unity.Profiling;
 
 /// <summary>
 /// 对象池验证与压测脚本，挂在场景空物体上
@@ -27,23 +28,39 @@ public class PoolBenchmark : MonoBehaviour
     private double _timeStart;
     private float _maxFrameDelta;
 
+    private ProfilerRecorder _gcRec;
+    private long _peakGc;
+
+    private void OnEnable()
+    {
+        _gcRec = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame");
+    }
+
+    private void OnDisable()
+    {
+        _gcRec.Dispose();
+    }
+
+
     private void BeginMeasure()
     {
         _allocStart = GC.GetAllocatedBytesForCurrentThread();
         _timeStart = Time.realtimeSinceStartupAsDouble;
         _maxFrameDelta = 0f;
+        _peakGc = 0;
     }
 
     private void SampleFrame()
     {
         if (Time.unscaledDeltaTime > _maxFrameDelta) _maxFrameDelta = Time.unscaledDeltaTime;
+        if (_gcRec.Valid && _gcRec.LastValue > _peakGc) _peakGc = _gcRec.LastValue;
     }
 
     private void EndMeasure(string tag)
     {
         long alloc = GC.GetAllocatedBytesForCurrentThread() - _allocStart;
         double totalMs = (Time.realtimeSinceStartupAsDouble - _timeStart) * 1000.0;
-        Debug.Log($"[Measure {tag}] 累计托管分配={alloc / 1024f:F1}KB 总耗时={totalMs:F1}ms 峰值帧={_maxFrameDelta * 1000f:F2}ms");
+        Debug.Log($"[Measure {tag}] 峰值帧={_maxFrameDelta * 1000f:F2}ms 峰值帧GC={_peakGc / 1024f:F1}KB 总耗时={totalMs:F1}ms");
     }
 
     private void Update()

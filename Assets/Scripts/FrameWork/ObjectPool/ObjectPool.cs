@@ -43,8 +43,10 @@ public class ObjectPool
             _totalCount++;
         }
 
-        // 先激活，再入活跃集合，最后回调
-        // 顺序理由：？？不懂
+        // 顺序：激活 → 入活跃集合 → OnSpawn 回调
+        // 1) 先激活：OnEnable 已触发完，OnSpawn 里改 Rigidbody2D / velocity 才生效
+        // 2) 先入活跃集合：OnSpawn 里若重入 Recycle，Contains 能命中，不会被当「不属于池」
+        // 3) 回调最后：回调读到的是本轮完整状态
         obj.SetActive(true);
         _activeSet.Add(obj);
 
@@ -67,7 +69,10 @@ public class ObjectPool
 
         _activeSet.Remove(obj);
 
-        // 没懂，？？？
+        // 顺序：出活跃集合 → OnRecycle 回调 → 失活 → 入空闲队列
+        // 1) 先出集合：回调里重入 Recycle 会被 Contains 拦下，不会重复入队
+        // 2) 回调在失活前：此刻仍激活，停粒子 / 清速度 / 退订事件都能做；先失活会先跑 OnDisable
+        // 3) 入队最后：队列里不出现半清理状态的对象
         var poolable = GetPoolable(obj);
         if (poolable != null)
         {

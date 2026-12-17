@@ -16,7 +16,7 @@ public static class EventBus
     ///  后面再来订阅同一个 `T`：拿到 `existing`（可能单、可能已经是多播）；检查这条链里面有没有已经是这个 `handler`；
     ///  没找到重复：`Delegate.Combine(existing, handler)`，生成一条新的委托链，再放回字典
     /// </summary>
-    /// <typeparam name="T"></typeparam>
+    /// <typeparam name="T">事件定义里的事件</typeparam>
     /// <param name="handler"></param>
     public static void Subscribe<T>(Action<T> handler)
     {
