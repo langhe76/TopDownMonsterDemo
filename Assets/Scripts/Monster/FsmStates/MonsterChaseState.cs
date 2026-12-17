@@ -22,7 +22,7 @@ public class MonsterChaseState : FsmStateBase<MonsterState>
 
         float distance = Vector2.Distance(_monster.transform.position,_monster.Target.position);
 
-        if(distance <= _monster.attackRange && _monster.attackCooldown <= 0)
+        if(distance <= _monster.attackRange && _monster.AttackCooldownTimer <= 0)
         {
             ownnerMachine.ChangeState(MonsterState.Attack);
             return;

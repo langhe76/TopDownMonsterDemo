@@ -11,6 +11,10 @@ public class MonsterController : MonoBehaviour, IPoolable
     public float attackDuration = 0.4f;
     public float attackCooldown = 1f;
 
+    [Header("战斗参数配置")]
+    public int maxHp = 3;
+    public float hitDuration = 0.25f;
+
     [Header("巡逻配置")]
     public Transform[] patrolPoints;  //巡逻路径点
     public float patrolWaitTime = 1f; //到达后停留时间
@@ -24,6 +28,7 @@ public class MonsterController : MonoBehaviour, IPoolable
     public int CurrentPatrolIndex {get; set;}
     public float StateTimer {get; set;}
     public float AttackCooldownTimer {get; set;}
+    public int CurrentHp {get; private set;}
 
     // 所有怪物共用一份玩家引用，避免 N 只怪每帧各查一次 FindWithTag
     private static Transform _playerCache;
@@ -36,6 +41,8 @@ public class MonsterController : MonoBehaviour, IPoolable
         Rb.freezeRotation = true;
 
         InitFsm();
+        CurrentHp = maxHp;   // 场景里手摆的怪不走OnSpawn ，这里兜底
+
     }
 
     void InitFsm()
@@ -45,6 +52,7 @@ public class MonsterController : MonoBehaviour, IPoolable
         Fsm.RegisterState(new MonsterPatrolState(this));
         Fsm.RegisterState(new MonsterChaseState(this));
         Fsm.RegisterState(new MonsterAttackState(this));
+        Fsm.RegisterState(new MonsterHitState(this));
     }
 
     // 只给「手动摆在场景里、不走对象池」的怪用；池对象靠 OnSpawn 进状态
@@ -75,6 +83,7 @@ public class MonsterController : MonoBehaviour, IPoolable
         CurrentPatrolIndex = 0;
         StateTimer = 0f;
         AttackCooldownTimer = 0f;
+        CurrentHp = maxHp;
         Rb.velocity = Vector2.zero;
 
         // 2. 强制重进 Patrol：回收时怪多半停在 Patrol，普通 ChangeState 会被同状态拦截、Enter 不执行
@@ -115,6 +124,28 @@ public class MonsterController : MonoBehaviour, IPoolable
         }
 
         
+    }
+
+    // 受击入口：扣血、没死进 Hit，死了直接回池
+    public void TakeDamage(int damage)
+    {
+        if(CurrentHp <= 0)
+        {
+            return;
+        }
+
+        CurrentHp = Mathf.Max(0,CurrentHp - damage);
+        Debug.Log($"[Monster] {name} 受击，剩余血量 {CurrentHp}");
+
+        if(CurrentHp == 0)
+        {
+            EventBus.Publish(new MonsterDeadEvent{ Monster = gameObject} );
+            PoolManager.Instance.Recycle(gameObject);
+            return;
+        }
+
+        // 连击也能重进受击：同状态普通 ChangeState 会被拦，Enter 不重跑
+        Fsm.ForceReenter(MonsterState.Hit);
     }
 
     // 追击，朝目标移动

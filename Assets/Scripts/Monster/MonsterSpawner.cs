@@ -20,6 +20,24 @@ public class MonsterSpawner : MonoBehaviour
 
     public int AliveCount => _alive.Count;
 
+    void OnEnable()
+    {
+        EventBus.Subscribe<MonsterDeadEvent>(OnMonsterDead);
+    }
+
+    void OnDisable()
+    {
+        EventBus.Unsubscribe<MonsterDeadEvent>(OnMonsterDead);
+    }
+
+    // 死亡怪已经回池，必须从存活表摘取：
+    // 不然RecycleAll 会把已回收的怪在回收一次，PoolManager 判断【不属于任何池子】直接Destroy
+    void OnMonsterDead(MonsterDeadEvent e)
+    {
+        _alive.Remove(e.Monster);
+        PrintStats();
+    }
+
     void Start()
     {
         if (spawnOnStart) SpawnBatch(spawnCount);

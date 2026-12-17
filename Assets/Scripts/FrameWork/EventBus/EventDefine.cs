@@ -18,3 +18,8 @@ public struct PlayerHitEvent
 {
     public int Damage;
 }
+
+public struct MonsterDeadEvent
+{
+    public GameObject Monster;
+}

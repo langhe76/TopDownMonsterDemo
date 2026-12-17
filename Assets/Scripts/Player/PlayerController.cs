@@ -9,6 +9,8 @@ public class PlayerController : MonoBehaviour
     [Header("攻击参数")]
     public float attackDuration = 0.3f;
     public float attackCoolDown = 0.5f;
+    public int attackDamage = 1;
+    public float attackRadius = 1.8f;
 
     [Header("受击参数")]
     public float hitDuration = 0.2f;
