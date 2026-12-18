@@ -12,3 +12,5 @@ UserSettings/
 *.zip
 *.tmp
 *.mp4
+# 进度把控文档，不随 Demo 仓库公开，项目结束后整体删除
+规划/

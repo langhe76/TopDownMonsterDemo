@@ -1,115 +1,103 @@
 # 12-14~12-18 每日计划（短期｜常规）
 
-> 对齐依据：本周周计划（短期，Unity 主线 100%）+ 仓库真实状态（最后提交 `f0a3028` 12-11 16:50；12-14 无新提交，台账也无记录）
-> 周计划预算：600min（5 天口径）。实际只剩 4 天（今天 12-15 起），按 **120~150min/天** 排，合计约 550min
-> 硬性底线：4 天都留下有效产出块；三个任务的**三凭证齐全**优先于凑满 600min，缺的时长不熬夜补
+> 版本：12-18 周五 19:40 复核版（Day1~Day3 已执行完毕，本文件只保留对账结论 + 今晚剩余计划）
+> 对齐依据：`规划/00_使用说明.md`、`规划/01_进度总账.md`、`规划/02_质检规则.md` + 本周周计划 + 仓库实测状态
+> 仓库实测：`git log` 最新 `4ae7bc0 feat(combat)`；工作区有 7 项未提交改动（两个 prefab 的 BoxCollider2D、两篇笔记、EventBus 注释、.gitignore、PlayerAttackState）
+> 今晚可用时长：19:40 起约 120min，**21:45 收工**，不熬夜补时长
+> 今晚硬性底线：只做「验证 + 质检 + 记账复盘 + 提交」，**不再开新代码、不加新功能**
 
-## 一、开工前校准：周计划 vs 代码真实状态
+---
 
-周计划三项任务按"从零开始"写的，实际仓库已经有一部分，先对齐再动手：
+## 一、本周对账（Day1~Day3）
 
-| 周计划任务 | 代码真实状态 | 本周实际要做的 |
-|---|---|---|
-| 任务1 事件总线 + 输入解耦 | `Scripts/FrameWork/` 下**没有** EventBus 目录；`PlayerController.GatherInput()` 仍直接读 `Input.GetAxisRaw` / `Input.GetMouseButton` | 全新搭建（唯一纯新增模块），并完成输入解耦 |
-| 任务2 对象池 Profiler 数据化 | `Docs/ProfilerData/` 只有截图和类图，**没有量化对比表**；`PoolBenchmark.cs` 已自带 `GC.GetAllocatedBytesForCurrentThread()` 打点（按键 1/2/3），且工作区有未提交改动 | 跑数据、填表、补复盘终版——这活比想的轻，数据基本自动出 |
-| 任务3 玩家攻击 + 怪物受击 FSM | `PlayerAttackState` 存在但**只打了一行日志，没有判定也没有伤害**；`MonsterState` 只有 Patrol/Chase/Attack，**没有 Hit**；`MonsterController` 无血量、无受击入口 | 受击状态 + 血量 + 攻击判定三件都要新写，是本周最重的一块 |
+| 日 | 原计划 | 实际结果 | 证据 |
+|---|---|---|---|
+| Day1 12-15 | 事件总线核心 | ✅ 完成 | `cdaa8f3 feat：事件总线模块`、`FrameWork/EventBus/EventBus.cs`、`EventBusSmokeTest.cs` |
+| Day2 12-16 | 输入解耦落地 | ✅ 完成 | `3309de6 feat(eventbus)`、`Player/PlayerInputReader.cs`（12-15 19:18 落盘） |
+| Day3 12-17 | 对象池 Profiler 数据化 | ✅ 完成 | `058c142 docs(profiler)`、`Docs/ProfilerData/对象池对比数据.md` + 2 张 Profiler 截图、`对象池落地复盘终版.md` |
+| Day3 12-17 | 战斗 FSM 接入（提前开工） | ⚠ 代码闭环、**运行验证未过** | `4ae7bc0 feat(combat)`、`MonsterHitState.cs`、`MonsterController.TakeDamage`、`Notes/Combat/战斗模块受击与攻击判定.md` |
 
-补充两点：
+**结论：本周三个高优任务，任务1、任务2 已闭环；任务3 只差「跑通 + 留证」这一步。** 卡点（`Monster.prefab` 缺 Collider2D）今天已补进工作区，但还没进 Play 验证、也没提交。
 
-1. 12-14（周一）没有提交也没有记账。如果当天其实做了活，走弹性任务 1 补录，别让有效产出白丢。
-2. `ObjectPool.cs` 里你自己留的两处 `？？不懂`（先激活再入活跃集合、回收时先 OnRecycle 再 SetActive）一直没补结论，这是面试高频追问点，本周顺手收掉。
+同时还有两项**质检欠账**必须今晚清：闭卷复述补考（12-17 模拟 35 分，判假闭环）、空白默写未做。
 
-## 二、每日计划
+---
 
-### Day1｜周二 12-15｜事件总线核心（约 130min）
+## 二、今晚执行计划（12-18 周五）
 
-- **主块 90min**
-  1. 新建 `Scripts/FrameWork/EventBus/EventBus.cs`：静态类，泛型 `Subscribe<T>(Action<T>)` / `Unsubscribe<T>(Action<T>)` / `Publish<T>(T)`，底层 `Dictionary<Type, Delegate>`。
-  2. 新建 `EventBus/EventDefine.cs`：定义本周要用的两个事件——移动输入（`Vector2`）、攻击输入（无参或带冷却标记）。
-- **已知坑（提前避）**
-  - 注销必须传"同一个委托实例"，`Unsubscribe(new Action(...))` 删不掉 → 订阅时就存成字段。
-  - `Publish` 遍历中若有订阅者注销会抛异常 → 先拷到临时列表再遍历。
-  - 值类型事件（`Vector2`）走 `Action<T>` 不装箱，但若改成 `object` 泛化就会每帧装箱，别为了"通用"退回去。
-- **收尾 40min**：一次性冒烟测试脚本，跑通"订阅 → 发布收到日志 → 注销 → 再发布不触发"，三行日志顺序正确。
-- **完成判定**：注销后无响应，无异常红字；周计划任务1 第①项凭证到手。
-- **commit**：`feat(eventbus): 事件总线核心接口与冒烟验证`
+### Block 1｜19:40–20:15（35min）战斗运行验证 —— 任务3 的最后一环
 
-### Day2｜周三 12-16｜输入解耦落地 + 任务1 闭环（约 130min）
+1. 打开战斗场景，确认 `Monster.prefab`、`Player.prefab` 的 `BoxCollider2D` 已生效（工作区改动，Unity 里看 Inspector 有没有 Collider）。
+2. Play，按 `Notes/Combat/战斗模块受击与攻击判定.md` 第六节 4 条跑：
+   - F1 生成怪 → 靠近 → 左键攻击 → Console 出「受击，剩余血量 2」
+   - 连砍 3 下 → 剩 0 → 怪回池（`Pool_Monster` 下灰色）
+   - F4 看统计 active 递减；再 F1 → 新怪满血（第一刀后剩 2 不是 1）
+   - 怪进 Attack 状态（Console「怪物：触发攻击」）→ 证明 Chase 冷却 bug 修复生效
+3. **留证**：Console 原文（4 条对应日志）粘进笔记「六、验证」下，补一行为「实测记录 12-18 20:0x」；Hierarchy 回池截图存 `Docs/ProfilerData/战斗验证_受击回池.png`。
 
-- **主块 70min**
-  1. 新建 `PlayerInputReader`：只干一件事——采 `Input.GetAxisRaw` / `GetMouseButton(0)` / `KeyCode.H`，`Publish` 对应事件。
-  2. `PlayerController` 删掉 `GatherInput()` 的采集逻辑，改为 `OnEnable` 订阅、`OnDisable` 注销；`MoveInput` 与攻击意图从回调里取。
-  3. 场景回归：移动 / 攻击 / 受击三状态仍正常，**尤其攻击冷却时机**（`AttackCoolDownTimer` 现在是在 `Update` 里递减的，别跟着被搬走或搬丢）。
-- **收尾 50min**
-  1. 新建 `Docs/Notes/EventBus/事件总线设计思路与解耦踩坑.md`：为什么用泛型而不是字符串事件名、注销漏掉的后果、解耦前后 `PlayerController` 职责范围的变化。
-  2. 记一笔：`Unity主线:130min 事件总线+输入解耦 #三凭证 路径：Assets/Scripts/FrameWork/EventBus`
-- **完成判定**：`PlayerController` 里除注释外再没有 `Input.` 字样；任务1 第②③项凭证到手 → **任务1 闭环**。
-- **commit**：`feat(eventbus): 玩家输入采集解耦，PlayerController 改为事件驱动`
+- **通过判定**：4 条全过 → 战斗模块从 ⚠ 改 ✅（三凭证齐全：代码 `4ae7bc0` + 范围判定跑通 + 笔记）。
+- **失败处置**：Console 红字/日志缺失原样抄进笔记，标「卡点：xxx」，**最多再试 40min**，20:20 强制停手转下一块，不死磕。
+- **commit**：`fix(combat): 补齐怪物与玩家 Collider2D，受击链路验证通过`
 
-### Day3｜周四 12-17｜对象池 Profiler 数据化 + 任务2 闭环（约 140min）
+### Block 2｜20:15–20:45（30min）闭卷复述补考
 
-- **主块 80min**
-  1. 场景挂 `PoolBenchmark`（`bulletPrefab` 拖 Bullet，`totalCount=300`，`batchPerFrame=10`），按键 1 跑裸实例化、按键 2 跑池复用，**各跑 2 轮取稳定值**。
-  2. Console 里 `[Measure 裸实例化]` / `[Measure 对象池]` 那行就是现成的三个数（累计托管分配 / 总耗时 / 峰值帧），先抄下来。
-  3. Profiler：CPU 模块各录一组，截图 2 张——曲线全貌 + 峰值帧选中后的 `GC Alloc` 明细。
-- **收尾 50min**
-  1. 新建 `Docs/ProfilerData/对象池对比数据.md`，表格填满（不留空格）：
+- **闭卷**：空白文件，不看笔记、不看源码、不开 IDE（可以开一个空白 txt）。
+- **题号**：11、12、13、14、16、17（重做）+ 口述 18、19。
+- **口径**（沿用 12-17 那次）：单选 30 / 简答 24 / 找茬 16 / 手写 15 / 口述 15，满分 100，≥60 视为通过。
+- **过了**：下周可启动 UGUI；把分数写进 `01_进度总账.md` 三、质检状态。
+- **没过**：如实记「⚠未过」，下周周计划第 1 条高优写「闭卷复述补考 ≤30min」，补考通过前不启动 UGUI、不安排该模块新功能。**不判时间滞后**。
 
-  | 模式 | 对象数 | 累计托管分配 | 总耗时 | 峰值帧耗时 | 实际实例化次数 |
-  |---|---|---|---|---|---|
-  | 裸 Instantiate/Destroy | 300 |  |  |  | 300 |
-  | PoolManager 复用 | 300 |  |  |  |  |
+### Block 3｜20:45–21:00（15min）空白默写
 
-  2. 把 `对象池架构设计笔记2.md` 收成终版复盘：三类对象（子弹 / 特效 / 怪物）接入流程、优化效果、边界问题（重复回收、Clear 顺序、池上限缺失）、适用场景。
-  3. 截图归档进 `Docs/ProfilerData/`，并在表下一行写测试说明（场景、参数、机器）。
-- **完成判定**：表格无空格 + 截图 ≥2 张 + 复盘含三类对象 → 任务2 三凭证齐全，**任务2 闭环**。
-- **commit**：`docs(profiler): 对象池与裸实例化 GC/帧耗时量化对比`
+- **主抽 `ObjectPool.Recycle`**（`02_质检规则.md` 指定「下次抽」的就是它），空白文件默写 → 与源码 diff。
+- **判定**：diff ≤2 处且只是命名/格式 = 通过；≥3 处或关键逻辑缺失 = 当周重写一遍并记进快照。
+- 顺带说明一处口径差异：`01_进度总账.md` 写了「ChangeState / Recycle / Publish 三个都 diff」，但 `02_质检规则.md` 规定「每周 1 次、只指定 1 个方法」。**今晚按规则只认 `Recycle`**，另两个当加练，不占时长、不写进质检结论（避免单周质检超 25min 上限）。
 
-### Day4｜周五 12-18｜战斗受击状态接入 + 周快照（约 150min）
+### Block 4｜21:00–21:25（25min）记账 + 周五复盘
 
-- **主块 A 90min：怪物受击链路**
-  1. `MonsterState` 加 `Hit`；新建 `Monster\FsmStates\MonsterHitState.cs`：受击硬直（`hitDuration`），期间 `StopMove()`、不追杀，结束后按 `Target` 距离回 Chase / Patrol。
-  2. `MonsterController` 加 `maxHp` / `currentHp` / `TakeDamage(int dmg)`：扣血 → 切 `Hit`（用 `ForceReenter`，连击也能重进）→ 血量 ≤0 走 `PoolManager.Recycle`。
-  3. `OnSpawn()` 里补一行 `currentHp = maxHp`——**漏这行，池里复用出来的怪就是残血或负血**，这是对象池和 FSM 交叉最容易踩的坑。
-- **主块 B 40min：玩家攻击判定**
-  1. `PlayerAttackState.Enter()` 里做一次范围判定：`Physics2D.OverlapCircleAll(攻击点, attackRadius, enemyMask)`，命中怪调 `TakeDamage`。
-  2. 判定点用攻击瞬间一次采样，不要每帧刷（攻击时长 0.3s，每帧判定会多段伤害）。
-- **收尾 20min**
-  1. 写一页 `Docs/Notes/` 战斗模块状态切换说明（谁切谁、触发条件、打断规则）。
-  2. 填周快照（周计划第四部分模板）+ 过一遍复盘五问。
-- **完成判定**：怪被打中切 Hit、扣血、死亡回池；再生成是满血。任务3 第①③凭证到手，第②项（范围判定 + 扣血 + 状态反馈）跑通。
-- **若时间不够**：先保证"受击状态 + 血量 + 一次范围判定"能跑，伤害飘字 / UI 反馈明确标注"下周补"，不要为了好看压缩验证时间。
-- **commit**：`feat(combat): 怪物受击状态与玩家范围攻击判定接入`
+1. **补记账**（本周要修的老毛病）：
+   - 12-16 对象池 Profiler 实测那笔（Hermes 账本 12-16 空档）
+   - 今天两笔：战斗验证 xx min、质检（复述+默写）xx min
+   - 格式：`Unity主线:xxmin <模块> #三凭证 路径：<...>`
+2. **周快照**：读 `D:\Hermes\knowledge-base\self-review\supervision\snapshots\周快照-2026-12-14.md`；没出就先 `python supervision.py week`。
+3. **更新 `规划/01_进度总账.md`**（本周唯一一次改写）：
+   - 模块台账「战斗」行改 ✅ / 改交付日、补凭证路径
+   - 三、质检状态：写复述分数与默写 diff 结果；方法池轮换到 `EventBus.Publish`
+   - 四、本周剩余待办逐条勾掉
+   - 第五节「下周入参块」按 12-21~12-25 改写（滞后等级、复盘决议、已完成模块池）
+4. **填 `Assets/Docs/Plan/周复盘校验.md`**（当前是空文件）：周计划五问 + 质检两问（是否次日复述、默写 diff 结果）。
 
-## 三、弹性位（只在高优当天做完、且状态不差时启用）
+### Block 5｜21:25–21:40（15min）提交收尾
 
-- **补录 12-08~12-13 记账**（周计划弹性任务1）：按 `supervision/log/` 空档 + `git log` 时间线倒推，15min 内做完，别让"实际产出但未记账"第二次发生。
-- **攻击碰撞图层过滤**（周计划弹性任务2）：加 `Enemy` 层，`OverlapCircleAll` 传 `LayerMask`，补一段碰撞/触发适用场景对比。放 Day4 主块 B 里顺手做最省时。
-- **`ObjectPool.cs` 两处 `？？不懂` 补结论**：写进对象池复盘笔记，20min 内闭环。
+- 一次性提交工作区 7 项改动（prefab、两篇笔记、EventBus 注释、PlayerAttackState、.gitignore）。
+- `Assets/Scripts/Practice.cs` 是空临时文件（只有 using），**删掉或加进 `.gitignore`**，别混进提交。
+- 推 GitHub（`README` 里有仓库地址），确认远程有今天这批提交。
 
-## 四、熔断与顺延规则
+---
 
-1. 某天没做完：整块顺延到次日弹性位，**不加班补时长、不把两天任务压进一天**。
-2. 连续 2 天无有效产出块：启动"基线待机 3 天"，只保留 Demo 最小维护，不追三凭证，不计滞后。
-3. 任一模块超出预估 40min 仍未跑通：立刻停手，只记录卡点，第二天换切入点，不允许死磕。
-4. 某天只有 60~90min：主块优先，收尾可整体顺延；牺牲顺序永远是"笔记 → 截图 → 代码"。
-5. 禁区不变：Java 后端、算法刷题、UGUI 全量、Animator 深度、刚体物理复杂交互、Shader / 小地图 / ScriptableObject、Addressable、教材通读、教招备考，一律不碰。
+## 三、今晚禁止清单（继承周计划，一条都不越）
 
-## 五、每天两件事（不做等于白干）
+Java 后端、算法刷题、UGUI 全量开发、Animator 深度接入、刚体物理复杂交互、Shader / RenderTexture 小地图 / ScriptableObject、Addressable、教材通读、教招备考。
+**今晚尤其禁止**：验证没过就顺手改架构、顺手加特效飘字、顺手重构 EventBus。
 
-1. **单任务块结束立刻记一笔**（这是本周明确要修的毛病）：
-   `Unity主线:90min 事件总线核心 #三凭证 路径：Assets/Scripts/FrameWork/EventBus`
-   —— `#三凭证` 后面必须跟 `路径：`，没归档就写 `未归档`。
-2. **当天 commit**：哪怕只写完一半，也提交一次并写明"到哪一步、卡在哪"，第二天直接接上。
+---
 
-## 六、周五晚凭证自查（12-18 对一遍）
+## 四、时间不够时的取舍顺序
 
-- [ ] 事件总线：`EventBus.cs` + `EventDefine.cs` + 冒烟测试三行日志
-- [ ] 输入解耦：`PlayerInputReader` 落地，`PlayerController` 无 `Input.` 调用
-- [ ] 事件总线笔记：设计思路 + 解耦收益 + 踩坑
-- [ ] 对象池：`对象池对比数据.md` 表格无空格 + Profiler 截图 ≥2
-- [ ] 对象池：复盘终版含三类对象接入流程 / 边界问题 / 适用场景
-- [ ] 战斗 FSM：`MonsterState.Hit` + `MonsterHitState` + `TakeDamage` + `OnSpawn` 血量重置
-- [ ] 战斗 FSM：玩家范围攻击判定跑通，怪受击扣血、死亡回池
-- [ ] 有效产出天数 = 4，四天都有记账条目
-- [ ] 周快照填完（Unity 主线 min / Java 0 / 刷题 0 / 是否击穿红线）
+1. 先保 Block 1（验证）——任务3 能不能 ✅ 全看这 35min。
+2. 再保 Block 4 的记账与总账更新——**漏记比少做更亏**，这是本周明确要修的毛病。
+3. 复述补考与默写合计 ≤45min，超时就停，宁可记「未过 / 未做」也不许拖到 22:30 之后。
+4. 牺牲顺序永远是：笔记润色 → 截图 → 提交信息措辞 → 代码/验证。
+
+---
+
+## 五、今晚收尾自查（逐条打勾）
+
+- [ ] 战斗：4 条验证过 + Console 原文与截图进笔记 → 台账改 ✅
+- [ ] 闭卷补考分数落地（通过 or 未过都写）
+- [ ] 空白默写 `ObjectPool.Recycle` + diff 结论
+- [ ] 12-16 补记账 + 12-18 两笔记账
+- [ ] `01_进度总账.md` 更新完（含下周入参块）
+- [ ] `周复盘校验.md` 填完
+- [ ] 工作区干净（`git status` 无残留，`Practice.cs` 已处理）
+- [ ] 快照模板四行填完：Unity 主线 xxmin / Java 0 / 刷题 0 / 是否击穿红线＝合规

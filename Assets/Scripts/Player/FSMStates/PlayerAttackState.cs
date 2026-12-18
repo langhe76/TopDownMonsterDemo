@@ -39,7 +39,7 @@ public class PlayerAttackState : FsmStateBase<PlayerState>
         Collider2D[] hits = Physics2D.OverlapCircleAll(_player.transform.position, _player.attackRadius);
         HashSet<MonsterController> damaged = new();
 
-        for(int i = 0; i <= hits.Length; i++)
+        for(int i = 0; i < hits.Length; i++)
         {
             MonsterController monster = hits[i].GetComponentInParent<MonsterController>();
             if(monster != null && damaged.Add(monster))

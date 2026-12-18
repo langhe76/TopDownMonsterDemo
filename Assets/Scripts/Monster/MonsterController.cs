@@ -14,6 +14,7 @@ public class MonsterController : MonoBehaviour, IPoolable
     [Header("战斗参数配置")]
     public int maxHp = 3;
     public float hitDuration = 0.25f;
+    public int attackDamage = 1;
 
     [Header("巡逻配置")]
     public Transform[] patrolPoints;  //巡逻路径点

@@ -75,7 +75,7 @@ public static class EventBus
 
     }
 
-    // 发布本质就是调用方法。发布是比喻。
+    // 发布本质就是调用方法。发布是比喻。这里的T当然是事件实例对象，比如new MonsterDeadEvent
     //发布：先快照再遍历，回调里订阅/注销不会抛 InvalidOperationException
     public static void Publish<T>(T evt)
     {
